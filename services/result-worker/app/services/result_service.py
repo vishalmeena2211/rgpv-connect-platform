@@ -13,6 +13,7 @@ import time
 from app.config import get_settings
 from app.core import enrollment as enroll
 from app.core.captcha import solve_captcha, solve_captcha_candidates
+from app.core.courses import BTECH, Course, course_for
 from app.core.exceptions import CaptchaFailed, ResultNotFound, RGPVError
 from app.core.fetch import fetch_result_html
 from app.core.models import BulkResultItem, SemesterResult
@@ -48,18 +49,21 @@ def _await_submit_window(rgpv: RGPVSession) -> None:
         time.sleep(remaining)
 
 
-def acquire_session() -> RGPVSession:
-    """Return a ready RGPV session, preferring a pre-warmed one.
+def acquire_session(course: Course = BTECH) -> RGPVSession:
+    """Return a ready RGPV session on the course's result page, preferring a pre-warmed one.
 
     The pool removes two RGPV round-trips from the critical path. A miss (empty
     pool, stale entries, or Redis down) transparently falls back to an inline
-    handshake, so the pool is a pure optimisation and never a dependency.
+    handshake, so the pool is a pure optimisation and never a dependency. The
+    pool only holds B.Tech. sessions, where nearly every lookup is; any other
+    course always does the handshake inline.
     """
-    pooled = get_session_pool().pop()
-    if pooled is not None:
-        logger.debug("Using pre-warmed session from pool")
-        return pooled
-    return establish_session()
+    if course == BTECH:
+        pooled = get_session_pool().pop()
+        if pooled is not None:
+            logger.debug("Using pre-warmed session from pool")
+            return pooled
+    return establish_session(course)
 
 
 def fetch_single(
@@ -85,6 +89,7 @@ def fetch_single(
         max_retries = settings.captcha_max_retries
     deadline = time.monotonic() + settings.fetch_deadline_seconds
 
+    course = course_for(enrollment)
     last_error: RGPVError | None = None
     timings = StageTimings()
     started = time.monotonic()
@@ -108,7 +113,7 @@ def fetch_single(
                 break
             try:
                 with timed("session", timings):
-                    rgpv: RGPVSession = carried or acquire_session()
+                    rgpv: RGPVSession = carried or acquire_session(course)
                 carried = None
 
                 try:
@@ -152,7 +157,9 @@ def fetch_single(
         raise last_error or RGPVError(f"Failed to fetch result for {enrollment}")
     finally:
         record_fetch(enrollment, semester, outcome, started, attempts)
-        logger.info("fetch_single %s sem %d — %s", enrollment, semester, timings.summary())
+        logger.info(
+            "fetch_single %s sem %d (%s) — %s", enrollment, semester, course.name, timings.summary()
+        )
 
 
 async def _fetch_single_async(

@@ -8,12 +8,9 @@ constants capture those magic values in one place.
 
 from __future__ import annotations
 
-# Program radio-button value for B.Tech on the ProgramSelect page.
-PROGRAM_BTECH = "24"
-
-# ASP.NET viewstate generators (page-specific, observed constants).
+# ASP.NET viewstate generator of the ProgramSelect page (observed constant).
+# Each course's result page has its own; see courses.py.
 VIEWSTATE_GENERATOR_PROGRAM = "F697B5F5"
-VIEWSTATE_GENERATOR_RESULT = "56D9EF13"
 
 # Captcha text is always exactly 5 characters on the RGPV portal.
 CAPTCHA_LENGTH = 5
