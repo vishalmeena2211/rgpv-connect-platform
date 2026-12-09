@@ -6,6 +6,8 @@
 
 **Exam results, notes and papers, and a campus network for RGPV University, Bhopal.<br>Every profile is tied to a real enrollment number, proved by fetching that student's own result.**
 
+**Live at [rgpvconnect.co.in](https://rgpvconnect.co.in)**
+
 <br>
 
 [![Next.js 15](https://img.shields.io/badge/Next.js-15-0F2A24?logo=nextdotjs&logoColor=white)](https://nextjs.org)
@@ -17,7 +19,8 @@
 [![FastAPI worker](https://img.shields.io/badge/FastAPI-Python_3.11-0F2A24?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![pnpm and Turborepo](https://img.shields.io/badge/pnpm_9-Turborepo-0F2A24?logo=pnpm&logoColor=white)](https://turbo.build)
 <br>
-[![Status: early](https://img.shields.io/badge/status-early,_no_students_on_it_yet-0F8A6F)](#how-far-to-trust-it)
+[![Live at rgpvconnect.co.in](https://img.shields.io/badge/live-rgpvconnect.co.in-0F2A24)](https://rgpvconnect.co.in)
+[![Status: early](https://img.shields.io/badge/status-early,_first_students-0F8A6F)](#how-far-to-trust-it)
 [![Installable](https://img.shields.io/badge/installable-offline_results,_push-0F8A6F)](#what-it-does)
 [![Free](https://img.shields.io/badge/free-no_paid_tier,_no_ads-0F8A6F)](#the-rules-it-keeps)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-0F2A24)](#licence)
@@ -44,7 +47,7 @@ It started as a plain results-lookup site. This repository is the rewrite as a f
 
 | | |
 |---|---|
-| **Result lookup** | Anyone can type an enrollment number, no account needed, and get the name, SGPA, CGPA, pass or fail status and the subject table. The result worker fetches it live from `result.rgpv.ac.in`. A found result is cached for six hours, so results-day repeats are instant and free. |
+| **Result lookup** | Anyone can type an enrollment number, no account needed, and get the name, SGPA, CGPA, pass or fail status and the subject table, for B.E./B.Tech., B.Pharmacy and MCA. The result worker fetches it live from `result.rgpv.ac.in`, from the course's own result page. A found result is cached for six hours, so results-day repeats are instant and free. |
 | **My Results** | A verified student fetches every semester they have sat, one semester at a time with progress shown. A semester already recorded as PASS or FAIL is never fetched again. The page charts SGPA and CGPA, and shows where the student stands in their branch and batch once 20 or more of them are verified. |
 | **Share card** | A card with the SGPA, CGPA and (for verified students) their name, shared to WhatsApp or saved as an image. The link holds a random token, never the enrollment number. |
 | **Calculator** | A what-if for next semester, pre-filled with the real subjects and credits, and the average SGPA needed to reach a target CGPA. |
@@ -98,7 +101,7 @@ More: [review queue](docs/screenshots/admin-review.png), [result worker health](
 ## How far to trust it
 
 > [!IMPORTANT]
-> **RGPV Connect is early.** The code runs end to end on a laptop with the seeded demo user, and the worker has fetched a real result from the live portal. **No student has signed up yet**, and there is no public address. The launch plan in [`docs/launch-free.md`](docs/launch-free.md) is to open at one college first, UIT-RGPV Bhopal, on free hosting tiers.
+> **RGPV Connect is early.** It has been live at [rgpvconnect.co.in](https://rgpvconnect.co.in) since November 2026. Students from several colleges use the result lookup, which reads B.E./B.Tech., B.Pharmacy and MCA results. **Nobody has signed up for an account yet**, and the notes and papers shelves are still empty. The launch plan in [`docs/launch-free.md`](docs/launch-free.md) is to grow from one college, UIT-RGPV Bhopal.
 
 Things to know before relying on it:
 
@@ -114,7 +117,7 @@ Things to know before relying on it:
 ```mermaid
 flowchart LR
   STUDENT(("Student")) -->|email link or Google| WEB
-  subgraph vercel ["Web app"]
+  subgraph web ["Web app"]
     WEB["Next.js 15<br/>Server Components read, Server Actions write"]
   end
   subgraph data ["Data"]
@@ -147,12 +150,12 @@ The web app reads from Postgres in Server Components and writes through Server A
 | App shell | Installable: web manifest, a service worker that keeps My results for offline use, and [Web Push](https://github.com/web-push-libs/web-push) for results day and messages |
 | Signing in | [Auth.js v5](https://authjs.dev) with email links and Google, JWT sessions, and a small adapter over the project's own User table. An edge-safe config guards routes in middleware |
 | Database | Postgres through [Prisma 5](https://www.prisma.io). Schema, migrations and the demo seed in `packages/db`. Rate limits and the result cache live in Postgres too, so serverless instances share them |
-| Files | Notes and papers on any S3-compatible bucket, [Cloudflare R2](https://developers.cloudflare.com/r2/) in the launch plan, or local disk in development |
+| Files | Notes and papers on any S3-compatible bucket such as [Cloudflare R2](https://developers.cloudflare.com/r2/), or on local disk, which is what the live site uses |
 | Shared logic | `packages/shared`: the enrollment parser, the academic calendar (which semester is out when), GPA maths, batch percentile, Zod schemas and domain types, with no React or Prisma in it |
 | Result worker | Python 3.11, [FastAPI](https://fastapi.tiangolo.com), `requests`, Redis session pool and fetch metrics, [AZCaptcha](https://azcaptcha.com) with Tesseract as a fallback, a shared-key guard, `slowapi` rate limit on the bulk endpoint |
 | Monorepo | pnpm 9 workspaces and [Turborepo](https://turbo.build). The Python service is a workspace package whose scripts wrap pip, uvicorn, pytest, ruff and mypy |
 | Checks | ESLint, Prettier, Vitest for TypeScript; Ruff, mypy, pytest for Python; both run in GitHub Actions on every push and pull request |
-| Hosting | `vercel.json` builds the web app on [Vercel](https://vercel.com). The worker has a Dockerfile; the docs plan Fly.io for it |
+| Hosting | The live site runs on one Google Cloud VM in Mumbai: the web app behind [Caddy](https://caddyserver.com), and Postgres on the same machine with nightly backups to Cloud Storage. GitHub Actions deploys `main` after CI passes. The result worker runs on [Google Cloud Run](https://cloud.google.com/run) from its Dockerfile. `vercel.json` still builds the web app on [Vercel](https://vercel.com) if you prefer it |
 
 ## Run it on your machine
 
